@@ -94,7 +94,7 @@ export class UrlBuilder {
       if (image) {
         parametres.push(`${Url.APPEND_IMAGES}`);
       }
-      if (external) {
+      if (config.external) {
         parametres.push(`${Url.APPEND_EXTERNAL_IDS}`);
       }
       url += parametres.join(',');
