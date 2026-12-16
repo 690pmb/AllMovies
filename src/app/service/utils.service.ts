@@ -71,11 +71,12 @@ export class UtilsService {
     this.toast.open(Level.error, UtilsService.getErrorMessage(error));
   }
 
-  handleObsError(error: unknown): Observable<never> {
+  // Arrow property so it stays bound when passed as `catchError(this.serviceUtils.handleObsError)`
+  handleObsError = (error: unknown): Observable<never> => {
     console.error('handleObsError', error);
     this.toast.open(Level.error, UtilsService.getErrorMessage(error));
-    return throwError(() => error);
-  }
+    return throwError(error);
+  };
 
   getObservable<T>(url: string, headers?: HttpHeaders): Observable<T> {
     console.log('URL', url);

@@ -169,7 +169,7 @@ export class TagsComponent implements OnInit, OnDestroy {
     tag.label = this.toAdd.value;
     tag.datas = [];
     tag.color = this.color;
-    this.myTagsService.add(tag);
+    this.myTagsService.add(tag).subscribe();
     this.color = Utils.randomColor();
   }
 

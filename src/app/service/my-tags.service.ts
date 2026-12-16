@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {BehaviorSubject, Observable, of} from 'rxjs';
-import {map, mergeMap, tap, catchError} from 'rxjs/operators';
+import {map, switchMap, tap, catchError, take} from 'rxjs/operators';
 
 import {DropboxService} from './dropbox.service';
 import {AuthService} from './auth.service';
@@ -36,14 +36,15 @@ export class MyTagsService {
       map(
         user =>
           `${Dropbox.DROPBOX_TAG_FILE}${user.id}${Dropbox.DROPBOX_FILE_SUFFIX}`
-      )
+      ),
+      take(1)
     );
   }
 
   getAll(): void {
     this.getFileName()
       .pipe(
-        mergeMap((fileName: string) =>
+        switchMap((fileName: string) =>
           this.dropboxService.downloadFile(fileName)
         ),
         tap((tags: Tag[]) => {
@@ -59,11 +60,11 @@ export class MyTagsService {
     let tempTagList: Tag[] = [];
     let fileName: string;
     return this.getFileName().pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
       }),
-      mergeMap((tagsFromFile: string) => {
+      map((tagsFromFile: string) => {
         let tagList: Tag[] = [];
         if (tagsFromFile && tagsFromFile.trim().length > 0) {
           tagList = <Tag[]>JSON.parse(tagsFromFile);
@@ -72,9 +73,9 @@ export class MyTagsService {
         toAdd.id = tagList.length > 0 ? tagList[tagList.length - 1].id + 1 : 1;
         toAdd.label = this.capitalize.transform(toAdd.label);
         tagList.push(toAdd);
-        return of(tagList);
+        return tagList;
       }),
-      mergeMap((list: Tag[]) => {
+      switchMap((list: Tag[]) => {
         if (list && list.length !== 0) {
           tempTagList = list;
           return this.dropboxService.overwriteFile(
@@ -106,11 +107,11 @@ export class MyTagsService {
     let fileName: string;
     this.getFileName()
       .pipe(
-        mergeMap((file: string) => {
+        switchMap((file: string) => {
           fileName = file;
           return this.dropboxService.downloadFile(fileName);
         }),
-        mergeMap((tagList: Tag[]) => {
+        switchMap((tagList: Tag[]) => {
           if (idToRemove.length > 0) {
             idToRemove.forEach(
               (id: number) =>
@@ -143,19 +144,17 @@ export class MyTagsService {
     let tempTagList: Tag[] = [];
     let fileName: string;
     return this.getFileName().pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
       }),
-      mergeMap((tagsFromFile: string) => {
+      switchMap((tagsFromFile: string) => {
         let tagList: Tag[] = [];
         if (tagsFromFile && tagsFromFile.trim().length > 0) {
           tagList = <Tag[]>JSON.parse(tagsFromFile);
         }
-        let toUpdate = tagList.find(t => t.id === tag.id);
-        toUpdate = Tag.clone(tag);
-        toUpdate.datas.sort(Utils.compareObject);
         tagList.splice(tagList.map(t => t.id).indexOf(tag.id), 1, tag);
+        tagList.sort(Utils.compareObject);
         tempTagList = tagList;
         return this.dropboxService.overwriteFile(
           MyTagsService.tagsToBlob(tagList),
@@ -179,11 +178,11 @@ export class MyTagsService {
     let tempTagList: Tag[] = [];
     let fileName: string;
     return this.getFileName().pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadFile(fileName);
       }),
-      mergeMap((tagList: Tag[]) => {
+      switchMap((tagList: Tag[]) => {
         tagList = tagList.filter(
           (m: Tag) => !tagsToReplace.map((tag: Tag) => tag.id).includes(m.id)
         );

@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {BehaviorSubject, Observable, of} from 'rxjs';
-import {map, mergeMap, tap, catchError} from 'rxjs/operators';
+import {map, switchMap, tap, catchError, take} from 'rxjs/operators';
 
 import {Dropbox} from '../constant/dropbox';
 import {DropboxService} from './dropbox.service';
@@ -88,14 +88,17 @@ export class MyDatasService<T extends Data> {
           `${
             isMovie ? Dropbox.DROPBOX_MOVIE_FILE : Dropbox.DROPBOX_SERIE_FILE
           }${user.id}${Dropbox.DROPBOX_FILE_SUFFIX}`
-      )
+      ),
+      take(1)
     );
   }
 
   getAll(isMovie: boolean): Observable<T[]> {
     console.log('getAll');
     return this.getFileName(isMovie).pipe(
-      mergeMap((fileName: string) => this.dropboxService.downloadRaw(fileName)),
+      switchMap((fileName: string) =>
+        this.dropboxService.downloadRaw(fileName)
+      ),
       map((datasFromFile: string) => this.fromJson(datasFromFile)),
       tap((datas: T[]) => {
         console.log(isMovie ? 'movies' : 'series', datas);
@@ -111,11 +114,11 @@ export class MyDatasService<T extends Data> {
     let fileName: string;
     const mapped = this.format(datasToAdd);
     return this.getFileName(isMovie).pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
       }),
-      mergeMap((datasFromFile: string) => {
+      map((datasFromFile: string) => {
         // parse datas
         let dataList: T[] = [];
         if (datasFromFile && datasFromFile.trim().length > 0) {
@@ -132,13 +135,13 @@ export class MyDatasService<T extends Data> {
             dataList.push(data);
           });
           dataList.sort(Utils.compareObject);
-          return of(dataList);
+          return dataList;
         } else {
           this.toast.open(Level.info, 'toast.already_added');
-          return of([]);
+          return [];
         }
       }),
-      mergeMap((list: T[]) => {
+      switchMap((list: T[]) => {
         if (list && list.length !== 0) {
           tempDataList = list;
           // replace with new array datas
@@ -172,11 +175,11 @@ export class MyDatasService<T extends Data> {
     let tempDataList: T[] = [];
     let fileName: string;
     return this.getFileName(isMovie).pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
       }),
-      mergeMap(datasFromFile => {
+      switchMap(datasFromFile => {
         // parse them
         let dataList = this.fromJson(datasFromFile);
         if (idToRemove.length > 0) {
@@ -209,7 +212,7 @@ export class MyDatasService<T extends Data> {
         return true;
       }),
       catchError(err => {
-        this.serviceUtils.handleObsError(err);
+        this.serviceUtils.handleError(err);
         return of(false);
       })
     );
@@ -228,11 +231,11 @@ export class MyDatasService<T extends Data> {
       mapped = this.format(datasToUpdate);
     }
     return this.getFileName(isMovie).pipe(
-      mergeMap((file: string) => {
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
       }),
-      mergeMap(file => {
+      switchMap(file => {
         let dataList = this.fromJson(file);
         // Keeps added date field from being replaced
         const idList = dataList.map(m => m.id);

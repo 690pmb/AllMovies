@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Observable, of} from 'rxjs';
-import {map, mergeMap, catchError} from 'rxjs/operators';
+import {map, switchMap, catchError} from 'rxjs/operators';
 
 import {Utils} from '../shared/utils';
 import {MapPerson} from '../shared/mapPerson';
@@ -19,8 +19,8 @@ export class PersonService {
     return this.serviceUtils
       .getObservable(UrlBuilder.personUrlBuilder(id, language, true, true))
       .pipe(
-        mergeMap((response: any) => {
-          const person = MapPerson.mapForPerson(response);
+        map(response => MapPerson.mapForPerson(response)),
+        switchMap(person => {
           if (detail && !person.biography && language !== 'en') {
             return this.getPerson(id, 'en', false).pipe(
               map(enPerson => {
