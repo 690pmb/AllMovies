@@ -34,11 +34,13 @@ export class AppComponent implements OnInit {
         this.myDatasService
           .getAll(true)
           .pipe(mergeMap(d => this.myDatasService.removeDuplicate(d, true)))
-          .subscribe();
+          // Already toasted by DropboxService
+          .subscribe({error: (err: unknown) => console.error(err)});
         this.myDatasService
           .getAll(false)
           .pipe(mergeMap(d => this.myDatasService.removeDuplicate(d, false)))
-          .subscribe();
+          // Already toasted by DropboxService
+          .subscribe({error: (err: unknown) => console.error(err)});
         this.myTagsService.getAll();
         this.translate.use(user.lang.code);
       } else {

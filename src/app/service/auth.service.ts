@@ -9,7 +9,6 @@ import {map, catchError, tap, take, switchMap, concatMap} from 'rxjs/operators';
 import {DropboxService} from './dropbox.service';
 import {ToastService} from './toast.service';
 import {Level} from '../model/model';
-import {UtilsService} from './utils.service';
 import {Utils} from '../shared/utils';
 import {Dropbox} from '../constant/dropbox';
 import {User} from '../model/user';
@@ -36,7 +35,6 @@ export class AuthService {
   constructor(
     private dropbox: DropboxService<User>,
     private router: Router,
-    private serviceUtils: UtilsService,
     private toast: ToastService,
     private translate: TranslateService
   ) {}
@@ -91,29 +89,25 @@ export class AuthService {
           this.logout();
         }
       }),
-      map(u => !!u),
-      catchError(this.serviceUtils.handleObsError)
+      map(u => !!u)
     );
   }
 
   checkAnswer(name: string, answer: string): Observable<boolean> {
     return this.getUserByName(name).pipe(
-      map((user: User) => user && user.name === name && user.answer === answer),
-      catchError(this.serviceUtils.handleObsError)
+      map((user: User) => user && user.name === name && user.answer === answer)
     );
   }
 
   getUserByName(name: string): Observable<User> {
     return this.loadUsers().pipe(
-      map((users: User[]) => users.find((user: User) => user.name === name)),
-      catchError(this.serviceUtils.handleObsError)
+      map((users: User[]) => users.find((user: User) => user.name === name))
     );
   }
 
   isUserExist(name: string): Observable<boolean> {
     return this.loadUsers().pipe(
-      map(users => users.find(user => user.name === name) !== undefined),
-      catchError(this.serviceUtils.handleObsError)
+      map(users => users.find(user => user.name === name) !== undefined)
     );
   }
 
@@ -146,7 +140,8 @@ export class AuthService {
             this.translate.instant('toast.user_added')
           );
         },
-        error: err => this.serviceUtils.handleError(err),
+        // Already toasted by DropboxService
+        error: (err: unknown) => console.error('register failed', err),
       });
   }
 
@@ -168,8 +163,7 @@ export class AuthService {
           this.translate.instant('toast.user_changed')
         );
         return user;
-      }),
-      catchError(this.serviceUtils.handleObsError)
+      })
     );
   }
 
@@ -189,15 +183,19 @@ export class AuthService {
               ) {
                 return user;
               } else {
+                // Token no longer matches users.json: drop it so guards and file access stop trusting it
+                this.logout();
                 return undefined;
               }
-            })
+            }),
+            // Caught here, not on the outer stream, so one failed download doesn't stop it
+            // listening to user$. Already toasted by DropboxService; the user is not logged out.
+            catchError(() => of(undefined))
           );
         } else {
           return of(undefined);
         }
-      }),
-      catchError(this.serviceUtils.handleObsError)
+      })
     );
   }
 
@@ -217,8 +215,6 @@ export class AuthService {
   }
 
   private loadUsers(): Observable<User[]> {
-    return this.dropbox
-      .downloadFile(Dropbox.DROPBOX_USER_FILE)
-      .pipe(catchError(this.serviceUtils.handleObsError));
+    return this.dropbox.downloadFile(Dropbox.DROPBOX_USER_FILE);
   }
 }

@@ -7,7 +7,6 @@ import {DropboxService} from './dropbox.service';
 import {Data, DataI18N} from '../model/data';
 import {AuthService} from './auth.service';
 import {Level} from '../model/model';
-import {UtilsService} from './utils.service';
 import {ToastService} from './toast.service';
 import {Utils} from '../shared/utils';
 
@@ -21,7 +20,6 @@ export class MyDatasService<T extends Data> {
   constructor(
     private dropboxService: DropboxService<T>,
     private auth: AuthService,
-    private serviceUtils: UtilsService,
     private toast: ToastService
   ) {}
 
@@ -103,8 +101,7 @@ export class MyDatasService<T extends Data> {
       tap((datas: T[]) => {
         console.log(isMovie ? 'movies' : 'series', datas);
         this.next(datas, isMovie);
-      }),
-      catchError(this.serviceUtils.handleObsError)
+      })
     );
   }
 
@@ -164,10 +161,8 @@ export class MyDatasService<T extends Data> {
         }
         return true;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of(false);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of(false))
     );
   }
 
@@ -211,10 +206,8 @@ export class MyDatasService<T extends Data> {
         }
         return true;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of(false);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of(false))
     );
   }
 
@@ -269,10 +262,8 @@ export class MyDatasService<T extends Data> {
         );
         return mapped;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of([]);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of([]))
     );
   }
 

@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {BehaviorSubject, Observable, of} from 'rxjs';
+import {BehaviorSubject, EMPTY, Observable, of} from 'rxjs';
 import {map, switchMap, tap, catchError, take} from 'rxjs/operators';
 
 import {DropboxService} from './dropbox.service';
@@ -8,7 +8,6 @@ import {Level} from '../model/model';
 import {Tag} from '../model/tag';
 import {CapitalizeWordPipe} from '../shared/pipes/capitalizeWord.pipe';
 import {Dropbox} from '../constant/dropbox';
-import {UtilsService} from './utils.service';
 import {ToastService} from './toast.service';
 import {Utils} from '../shared/utils';
 
@@ -21,7 +20,6 @@ export class MyTagsService {
   constructor(
     private dropboxService: DropboxService<Tag>,
     private auth: AuthService,
-    private serviceUtils: UtilsService,
     private toast: ToastService,
     private capitalize: CapitalizeWordPipe
   ) {}
@@ -51,7 +49,8 @@ export class MyTagsService {
           console.log('tags:', tags);
           this.myTags$.next(tags);
         }),
-        catchError(this.serviceUtils.handleObsError)
+        // Already toasted by DropboxService
+        catchError(() => EMPTY)
       )
       .subscribe();
   }
@@ -95,10 +94,8 @@ export class MyTagsService {
         }
         return toAdd;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of(undefined);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of(undefined))
     );
   }
 
@@ -135,7 +132,8 @@ export class MyTagsService {
             });
           }
         }),
-        catchError(this.serviceUtils.handleObsError)
+        // Already toasted by DropboxService
+        catchError(() => EMPTY)
       )
       .subscribe();
   }
@@ -167,10 +165,8 @@ export class MyTagsService {
         this.toast.open(Level.success, 'toast.tags_updated');
         return true;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of(false);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of(false))
     );
   }
 
@@ -202,10 +198,8 @@ export class MyTagsService {
         });
         return true;
       }),
-      catchError(err => {
-        this.serviceUtils.handleError(err);
-        return of(false);
-      })
+      // Already toasted by DropboxService
+      catchError(() => of(false))
     );
   }
 }

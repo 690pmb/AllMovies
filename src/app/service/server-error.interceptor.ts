@@ -4,11 +4,9 @@ import {
   HttpRequest,
   HttpHandler,
   HttpInterceptor,
-  HttpErrorResponse,
-  HttpStatusCode,
 } from '@angular/common/http';
-import {Observable, throwError} from 'rxjs';
-import {retry, catchError} from 'rxjs/operators';
+import {Observable} from 'rxjs';
+import {retry} from 'rxjs/operators';
 
 @Injectable({providedIn: 'root'})
 export class ServerErrorInterceptor implements HttpInterceptor {
@@ -16,16 +14,6 @@ export class ServerErrorInterceptor implements HttpInterceptor {
     request: HttpRequest<unknown>,
     next: HttpHandler
   ): Observable<HttpEvent<unknown>> {
-    return next.handle(request).pipe(
-      retry(1),
-      catchError((error: HttpErrorResponse) => {
-        if (error.status === HttpStatusCode.Unauthorized) {
-          // refresh token
-          return undefined;
-        } else {
-          return throwError(error);
-        }
-      })
-    );
+    return next.handle(request).pipe(retry(1));
   }
 }

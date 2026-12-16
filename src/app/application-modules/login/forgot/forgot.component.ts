@@ -12,7 +12,6 @@ import {Subscription} from 'rxjs';
 
 import {User} from './../../../model/user';
 import {AuthService} from '../../../service/auth.service';
-import {UtilsService} from '../../../service/utils.service';
 import {TitleService} from '../../../service/title.service';
 
 @Component({
@@ -38,7 +37,6 @@ export class ForgotComponent implements OnInit, OnDestroy {
 
   constructor(
     private auth: AuthService,
-    private serviceUtils: UtilsService,
     private route: ActivatedRoute,
     private title: TitleService
   ) {}
@@ -66,7 +64,8 @@ export class ForgotComponent implements OnInit, OnDestroy {
           this.user = undefined;
         }
       },
-      error: err => this.serviceUtils.handleError(err),
+      // Already toasted by DropboxService
+      error: (err: unknown) => console.error(err),
     });
   }
 
@@ -82,7 +81,8 @@ export class ForgotComponent implements OnInit, OnDestroy {
             this.messageAnswer = 'login.wrong_answer';
           }
         },
-        error: err => this.serviceUtils.handleError(err),
+        // Already toasted by DropboxService
+        error: (err: unknown) => console.error(err),
       });
   }
 
