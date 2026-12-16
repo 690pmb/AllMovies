@@ -16,7 +16,7 @@ export class SerieManager extends AbstractService<Serie, SerieId> {
   ) {
     super(
       serieId =>
-        this.serieService.getSerie$(
+        this.serieService.getSerie(
           serieId.id,
           {
             img: true,

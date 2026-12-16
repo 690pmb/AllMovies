@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Observable, of, iif} from 'rxjs';
-import {map, catchError, mergeMap} from 'rxjs/operators';
+import {map, catchError, switchMap} from 'rxjs/operators';
 
 import {MapSerie} from '../shared/mapSerie';
 import {Utils} from '../shared/utils';
@@ -27,20 +27,12 @@ export class SerieService {
         `${Url.MOST_POPULAR_SERIE_URL}${Url.LANGUE}${language}${Url.PAGE_URL}${page}`
       )
       .pipe(
-        map(response => MapSerie.mapForPopularSeries(response)),
+        map(MapSerie.mapForPopularSeries),
         catchError(this.serviceUtils.handleObsError)
       );
   }
 
   getSerie(
-    id: number,
-    config: DetailConfig,
-    detail: boolean
-  ): Observable<Serie> {
-    return this.getSerie$(id, config, detail);
-  }
-
-  getSerie$(
     id: number,
     config: DetailConfig,
     detail: boolean
@@ -53,7 +45,7 @@ export class SerieService {
           serie.lang_version = config.lang;
           return serie;
         }),
-        mergeMap(serie =>
+        switchMap(serie =>
           iif(
             () =>
               detail &&
@@ -61,7 +53,7 @@ export class SerieService {
               (!serie.overview ||
                 (!serie.videos && config.video) ||
                 !serie.original_title),
-            this.getSerie$(
+            this.getSerie(
               id,
               {
                 img: false,
@@ -86,7 +78,7 @@ export class SerieService {
                     ? serie.videos
                     : enSerie.videos;
                 serie.original_title = Utils.isBlank(serie.original_title)
-                  ? enSerie.overview
+                  ? enSerie.original_title
                   : serie.original_title;
                 serie.score = enSerie.score;
                 return serie;
@@ -117,8 +109,8 @@ export class SerieService {
         )
       )
       .pipe(
-        map(response => MapSeason.mapForSeasonDetail(response)),
-        mergeMap(season =>
+        map(MapSeason.mapForSeasonDetail),
+        switchMap(season =>
           iif(
             () =>
               detail &&
@@ -150,7 +142,7 @@ export class SerieService {
     return this.serviceUtils
       .getObservable(url, this.serviceUtils.getHeaders())
       .pipe(
-        map(response => MapSerie.mapForSearchSeries(response)),
+        map(MapSerie.mapForSearchSeries),
         catchError(this.serviceUtils.handleObsError)
       );
   }
@@ -177,10 +169,7 @@ export class SerieService {
         )
       )
       .pipe(
-        map((response: any) => {
-          const discover = MapSerie.mapForDiscover(response);
-          return discover;
-        }),
+        map(MapSerie.mapForDiscover),
         catchError(this.serviceUtils.handleObsError)
       );
   }
