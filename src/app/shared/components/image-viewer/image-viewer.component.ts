@@ -27,7 +27,7 @@ import {ImageSize} from '../../../model/model';
 export class ImageViewerComponent implements OnChanges, AfterViewInit {
   @ViewChild('galleryTop') galleryTop: ElementRef;
   @ViewChild('galleryThumbs') galleryThumbs: ElementRef;
-  @ViewChildren('img') imgs: QueryList<HTMLImageElement>;
+  @ViewChildren('img') imgs: QueryList<ElementRef<HTMLImageElement>>;
   @Input() visible!: boolean;
   @Input() images!: string[] | string;
   @Input() thumbnails!: string[] | string;
@@ -48,7 +48,6 @@ export class ImageViewerComponent implements OnChanges, AfterViewInit {
       type: 'custom',
     },
     spaceBetween: 30,
-    zoom: false,
     slideToClickedSlide: true,
     touchEventsTarget: 'wrapper',
   };
@@ -57,6 +56,7 @@ export class ImageViewerComponent implements OnChanges, AfterViewInit {
     slidesPerView: 4,
     slideToClickedSlide: true,
     mousewheel: true,
+    watchSlidesProgress: true,
   };
 
   isOnePicture!: boolean;
@@ -73,10 +73,16 @@ export class ImageViewerComponent implements OnChanges, AfterViewInit {
       (x: QueryList<ElementRef<HTMLImageElement>>) => {
         if (x.length > 0) {
           this.setGalleriesHeight();
-          x.first.nativeElement.onload = event => {
-            const target = event.currentTarget as HTMLImageElement;
-            this.isPortrait = target.naturalHeight > target.naturalWidth;
+          const first = x.first.nativeElement;
+          const setPortrait = (): void => {
+            this.isPortrait = first.naturalHeight > first.naturalWidth;
           };
+          if (first.complete && first.naturalWidth) {
+            // Cached image: onload already fired, defer to avoid changing a binding mid change detection
+            setTimeout(setPortrait);
+          } else {
+            first.onload = setPortrait;
+          }
         }
       }
     );

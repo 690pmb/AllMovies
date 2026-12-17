@@ -32,30 +32,6 @@
   word-break: break-word;
 }
 
-.gallery-top {
-  height: 80% !important;
-}
-
-.gallery-thumbs {
-  .swiper-slide {
-    box-sizing: border-box;
-    opacity: 0.4;
-    overflow: hidden !important;
-    padding: 10px 0;
-    width: 25% !important;
-  }
-
-  img {
-    height: auto;
-    max-width: 20vw;
-    width: auto;
-  }
-
-  .swiper-slide-active {
-    opacity: 1;
-  }
-}
-
 @include media(#{$desktop}, false) {
   .detail-content {
     display: table;

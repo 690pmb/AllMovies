@@ -55,7 +55,6 @@
     "luxon": "^3.7.2",
     "ng2-nouislider": "1.8.3",
     "ngx-color-picker": "~11.0",
-    "ngx-pinch-zoom": "2.6.2",
     "nouislider": "15.8.1",
     "rxjs": "6.6.7",
     "swiper": "^6.8.4",
