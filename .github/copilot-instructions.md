@@ -6,15 +6,11 @@ Welcome! This repository hosts **AllMovies**, a serverless, modular Angular 12.2
 
 ## 🚀 Build, Test, and Lint Commands
 
-Use the following npm scripts to manage, validate, and test the project:
+Use the following npm scripts to manage and validate the project:
 
 - **Dependency Installation**: `npm install`
 - **Development Server**: `npm start` (Runs at `http://localhost:4242`)
 - **Production Build**: `npm run build`
-- **Run All Tests**: `npm test` (Runs Karma and Jasmine, followed by `npm run lint`)
-- **Run a Single Test Suite/File**:
-  - Filter specific files using the CLI: `npx ng test --include=src/app/shared/pipes/image.pipe.spec.ts`
-  - Or isolate in code by replacing `describe` or `it` with `fdescribe` or `fit` inside the relevant spec file.
 - **Check Lint & Formatting**: `npm run lint` (Checks TypeScript with GTS, SCSS with Stylelint)
 - **Auto-Fix Lint & Formatting**: `npm run fix` (Fixes TypeScript with GTS, formats with Prettier, fixes SCSS with Stylelint)
 

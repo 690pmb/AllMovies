@@ -1,7 +1,6 @@
 build/
 dist/
 node_modules/
-*.spec.ts
 *.conf.js
 node_modules/
 dist/

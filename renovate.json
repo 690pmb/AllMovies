@@ -3,11 +3,6 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
-      "matchPackagePatterns": ["karma", "jasmine"],
-      "addLabels": ["test"],
-      "groupName": "test packages"
-    },
-    {
       "matchPackagePatterns": ["angular"],
       "addLabels": ["angular"],
       "groupName": "angular packages"

@@ -83,21 +83,11 @@ updates:
           - 'gts'
           - 'stylelint*'
 
-      # Unit testing stack
-      testing:
-        applies-to: version-updates
-        patterns:
-          - 'jasmine*'
-          - 'karma*'
-          - '@types/jasmine*'
-
       # TypeScript type definitions (excluding those handled elsewhere)
       types:
         applies-to: version-updates
         patterns:
           - '@types/*'
-        exclude-patterns:
-          - '@types/jasmine*'
 
       # Build / tooling helpers
       build-tooling:
