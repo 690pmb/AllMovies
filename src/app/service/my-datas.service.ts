@@ -1,12 +1,12 @@
 import {Injectable} from '@angular/core';
-import {BehaviorSubject} from 'rxjs';
+import {BehaviorSubject, Observable, of} from 'rxjs';
+import {map, switchMap, tap, catchError, take} from 'rxjs/operators';
 
 import {Dropbox} from '../constant/dropbox';
 import {DropboxService} from './dropbox.service';
 import {Data, DataI18N} from '../model/data';
 import {AuthService} from './auth.service';
 import {Level} from '../model/model';
-import {UtilsService} from './utils.service';
 import {ToastService} from './toast.service';
 import {Utils} from '../shared/utils';
 
@@ -20,7 +20,6 @@ export class MyDatasService<T extends Data> {
   constructor(
     private dropboxService: DropboxService<T>,
     private auth: AuthService,
-    private serviceUtils: UtilsService,
     private toast: ToastService
   ) {}
 
@@ -80,40 +79,43 @@ export class MyDatasService<T extends Data> {
     return new Blob([theJSON], {type: 'text/json'});
   }
 
-  getFileName(isMovie: boolean): Promise<string> {
-    return new Promise(resolve =>
-      resolve(
-        `${isMovie ? Dropbox.DROPBOX_MOVIE_FILE : Dropbox.DROPBOX_SERIE_FILE}${
-          this.auth.user$.getValue().id
-        }${Dropbox.DROPBOX_FILE_SUFFIX}`
-      )
+  getFileName(isMovie: boolean): Observable<string> {
+    return this.auth.user$.pipe(
+      map(
+        user =>
+          `${
+            isMovie ? Dropbox.DROPBOX_MOVIE_FILE : Dropbox.DROPBOX_SERIE_FILE
+          }${user.id}${Dropbox.DROPBOX_FILE_SUFFIX}`
+      ),
+      take(1)
     );
   }
 
-  getAll(isMovie: boolean): Promise<T[]> {
+  getAll(isMovie: boolean): Observable<T[]> {
     console.log('getAll');
-    return this.getFileName(isMovie)
-      .then((fileName: string) => this.dropboxService.downloadRaw(fileName))
-      .then((datasFromFile: string) => this.fromJson(datasFromFile))
-      .then((datas: T[]) => {
+    return this.getFileName(isMovie).pipe(
+      switchMap((fileName: string) =>
+        this.dropboxService.downloadRaw(fileName)
+      ),
+      map((datasFromFile: string) => this.fromJson(datasFromFile)),
+      tap((datas: T[]) => {
         console.log(isMovie ? 'movies' : 'series', datas);
         this.next(datas, isMovie);
-        return datas;
       })
-      .catch(err => this.serviceUtils.handlePromiseError(err, this.toast));
+    );
   }
 
-  add(datasToAdd: T[], isMovie: boolean): Promise<boolean> {
+  add(datasToAdd: T[], isMovie: boolean): Observable<boolean> {
     let tempDataList: T[] = [];
     let tempDatasAdded = [];
     let fileName: string;
     const mapped = this.format(datasToAdd);
-    return this.getFileName(isMovie)
-      .then((file: string) => {
+    return this.getFileName(isMovie).pipe(
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
-      })
-      .then((datasFromFile: string) => {
+      }),
+      map((datasFromFile: string) => {
         // parse datas
         let dataList: T[] = [];
         if (datasFromFile && datasFromFile.trim().length > 0) {
@@ -135,17 +137,17 @@ export class MyDatasService<T extends Data> {
           this.toast.open(Level.info, 'toast.already_added');
           return [];
         }
-      })
-      .then((list: T[]) => {
+      }),
+      switchMap((list: T[]) => {
         if (list && list.length !== 0) {
           tempDataList = list;
           // replace with new array datas
-          return this.dropboxService.uploadFile(this.toBlob(list), fileName);
+          return this.dropboxService.overwriteFile(this.toBlob(list), fileName);
         } else {
-          return undefined;
+          return of(undefined);
         }
-      })
-      .then((res: any) => {
+      }),
+      map((res: any) => {
         console.log(res);
         if (res) {
           // all good, modifies inner data
@@ -158,22 +160,21 @@ export class MyDatasService<T extends Data> {
           );
         }
         return true;
-      })
-      .catch(err => {
-        this.serviceUtils.handleError(err, this.toast);
-        return false;
-      });
+      }),
+      // Already toasted by DropboxService
+      catchError(() => of(false))
+    );
   }
 
-  remove(idToRemove: number[], isMovie: boolean): Promise<boolean> {
+  remove(idToRemove: number[], isMovie: boolean): Observable<boolean> {
     let tempDataList: T[] = [];
     let fileName: string;
-    return this.getFileName(isMovie)
-      .then((file: string) => {
+    return this.getFileName(isMovie).pipe(
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
-      })
-      .then(datasFromFile => {
+      }),
+      switchMap(datasFromFile => {
         // parse them
         let dataList = this.fromJson(datasFromFile);
         if (idToRemove.length > 0) {
@@ -184,15 +185,15 @@ export class MyDatasService<T extends Data> {
           );
           tempDataList = dataList;
           // replace file with new data array
-          return this.dropboxService.uploadFile(
+          return this.dropboxService.overwriteFile(
             this.toBlob(dataList),
             fileName
           );
         } else {
-          return undefined;
+          return of(undefined);
         }
-      })
-      .then((res: any) => {
+      }),
+      map((res: any) => {
         console.log(res);
         if (res) {
           // if ok, emit new array and toast
@@ -204,11 +205,10 @@ export class MyDatasService<T extends Data> {
           );
         }
         return true;
-      })
-      .catch(err => {
-        this.serviceUtils.handlePromiseError(err, this.toast);
-        return false;
-      });
+      }),
+      // Already toasted by DropboxService
+      catchError(() => of(false))
+    );
   }
 
   /**
@@ -216,19 +216,19 @@ export class MyDatasService<T extends Data> {
    * @param  {T[]} datasToUpdate the datas replacing
    * @returns void
    */
-  update(datasToUpdate: T[], isMovie: boolean): Promise<T[]> {
+  update(datasToUpdate: T[], isMovie: boolean): Observable<T[]> {
     let tempDataList: T[] = [];
     let fileName: string;
     let mapped = datasToUpdate;
     if (datasToUpdate.every(m => m.translation === undefined)) {
       mapped = this.format(datasToUpdate);
     }
-    return this.getFileName(isMovie)
-      .then((file: string) => {
+    return this.getFileName(isMovie).pipe(
+      switchMap((file: string) => {
         fileName = file;
         return this.dropboxService.downloadRaw(fileName);
-      })
-      .then(file => {
+      }),
+      switchMap(file => {
         let dataList = this.fromJson(file);
         // Keeps added date field from being replaced
         const idList = dataList.map(m => m.id);
@@ -247,9 +247,12 @@ export class MyDatasService<T extends Data> {
         mapped.forEach((data: T) => dataList.push(data));
         dataList.sort(Utils.compareObject);
         tempDataList = dataList;
-        return this.dropboxService.uploadFile(this.toBlob(dataList), fileName);
-      })
-      .then((res: any) => {
+        return this.dropboxService.overwriteFile(
+          this.toBlob(dataList),
+          fileName
+        );
+      }),
+      map((res: any) => {
         console.log(res);
         this.next(tempDataList, isMovie);
         this.toast.open(
@@ -258,14 +261,13 @@ export class MyDatasService<T extends Data> {
           {size: mapped.length}
         );
         return mapped;
-      })
-      .catch(err => {
-        this.serviceUtils.handleError(err, this.toast);
-        return [];
-      });
+      }),
+      // Already toasted by DropboxService
+      catchError(() => of([]))
+    );
   }
 
-  removeDuplicate(data: T[], isMovie: boolean): Promise<T[]> {
+  removeDuplicate(data: T[], isMovie: boolean): Observable<T[]> {
     const groupById = Utils.groupBy(data, 'id');
     const duplication = groupById.filter(g => g.items.length > 1);
     if (duplication.length > 1) {
@@ -287,7 +289,7 @@ export class MyDatasService<T extends Data> {
         isMovie
       );
     } else {
-      return new Promise(resolve => resolve(data));
+      return of(data);
     }
   }
 

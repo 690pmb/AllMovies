@@ -42,27 +42,34 @@ export class MyMissingTranslationHandler implements MissingTranslationHandler {
       );
       if (environment.production) {
         const dropbox = this.injector.get(DropboxService);
-        dropbox
-          .downloadRaw(Dropbox.DROPBOX_TRANSLATION_FILE)
-          .then((file: string) => {
+        dropbox.downloadRaw(Dropbox.DROPBOX_TRANSLATION_FILE).subscribe({
+          next: (file: string) => {
             if (file.split('\r\n').every(line => !line.endsWith(params.key))) {
-              dropbox.uploadFile(
-                new Blob(
-                  [
-                    file.concat(
-                      '\r\n' +
-                        (defaultTrad
-                          ? params.translateService.currentLang + ': '
-                          : '') +
-                        params.key
-                    ),
-                  ],
-                  {type: 'text/plain;charset=utf-8'}
-                ),
-                Dropbox.DROPBOX_TRANSLATION_FILE
-              );
+              dropbox
+                .overwriteFile(
+                  new Blob(
+                    [
+                      file.concat(
+                        '\r\n' +
+                          (defaultTrad
+                            ? params.translateService.currentLang + ': '
+                            : '') +
+                          params.key
+                      ),
+                    ],
+                    {type: 'text/plain;charset=utf-8'}
+                  ),
+                  Dropbox.DROPBOX_TRANSLATION_FILE
+                )
+                .subscribe({
+                  // Already toasted by DropboxService
+                  error: (err: unknown) => console.error(err),
+                });
             }
-          });
+          },
+          // Already toasted by DropboxService
+          error: (err: unknown) => console.error(err),
+        });
       }
     }
     return defaultTrad ? defaultTrad : params.key;

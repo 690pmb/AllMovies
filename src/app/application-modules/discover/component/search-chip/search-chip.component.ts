@@ -53,13 +53,17 @@ export class SearchChipComponent<T extends IdClass>
     this.filteredItems = this.itemCtrl.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
+      // Catch inside switchMap so one failed search doesn't end the stream
       switchMap(term =>
-        term ? this.service.search(term, this.adult) : of<T[]>([])
-      ),
-      catchError(error => {
-        console.error(error);
-        return of<T[]>([]);
-      })
+        term
+          ? this.service.search(term, this.adult).pipe(
+              catchError(error => {
+                console.error(error);
+                return of<T[]>([]);
+              })
+            )
+          : of<T[]>([])
+      )
     );
   }
 
@@ -67,10 +71,15 @@ export class SearchChipComponent<T extends IdClass>
     if (this.initList) {
       const obs = [];
       this.initList.map((id: any) => {
-        obs.push(this.service.byId(id));
+        obs.push(
+          this.service.byId(id).pipe(
+            // Already toasted by the service: drop this chip, keep the others
+            catchError(() => of(undefined))
+          )
+        );
       });
       forkJoin(obs).subscribe((data: T[]) => {
-        this.list = data;
+        this.list = data.filter(d => d !== undefined);
       });
     }
   }

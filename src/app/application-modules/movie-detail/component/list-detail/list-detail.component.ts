@@ -83,9 +83,13 @@ export class ListDetailComponent implements OnInit, OnDestroy {
         this.sortChosen.value + '.' + this.sortDir.value,
         +this.page.pageIndex + 1
       )
-      .then(result => {
-        this.list = result;
-        this.title.setTitle(this.list.name);
+      .subscribe({
+        next: result => {
+          this.list = result;
+          this.title.setTitle(this.list.name);
+        },
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
       });
   }
 
@@ -109,9 +113,13 @@ export class ListDetailComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.genreService
         .getAllGenre(true, this.translate.currentLang)
-        .subscribe(genres => {
-          this.allGenres = genres;
-          this.genresLoaded$.next(true);
+        .subscribe({
+          next: genres => {
+            this.allGenres = genres;
+            this.genresLoaded$.next(true);
+          },
+          // Already toasted by the service
+          error: (err: unknown) => console.error(err),
         })
     );
   }

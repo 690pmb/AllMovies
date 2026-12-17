@@ -1,4 +1,4 @@
-import {BehaviorSubject, Subscription} from 'rxjs';
+import {BehaviorSubject, Subscription, Observable} from 'rxjs';
 import {ActivatedRoute, Router} from '@angular/router';
 import {PageEvent} from '@angular/material/paginator';
 import {TranslateService} from '@ngx-translate/core';
@@ -189,29 +189,37 @@ export class DiscoverComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.genreService
         .getAllGenre(this.isMovie, this.translate.currentLang)
-        .subscribe(genres => {
-          this.allGenres = genres.map(
-            genre => new DropDownChoice(genre.name, genre.id)
-          );
-          this.selectedGenres = genresId
-            ? this.allGenres
-                .filter(genre => genresId.includes(genre.value))
-                .map(genre => genre.value)
-            : [];
-          this.genresLoaded$.next(true);
+        .subscribe({
+          next: genres => {
+            this.allGenres = genres.map(
+              genre => new DropDownChoice(genre.name, genre.id)
+            );
+            this.selectedGenres = genresId
+              ? this.allGenres
+                  .filter(genre => genresId.includes(genre.value))
+                  .map(genre => genre.value)
+              : [];
+            this.genresLoaded$.next(true);
+          },
+          // Already toasted by the service
+          error: (err: unknown) => console.error(err),
         })
     );
   }
 
   getAllCertification(certification: string): void {
     this.subs.push(
-      this.certifService.getAllCertification().subscribe(certif => {
-        this.allCertif = certif.map(
-          c => new DropDownChoice(c.meaning, c.certification)
-        );
-        this.selectedCertif = certification
-          ? this.allCertif.find(c => c.value === certification)
-          : undefined;
+      this.certifService.getAllCertification().subscribe({
+        next: certif => {
+          this.allCertif = certif.map(
+            c => new DropDownChoice(c.meaning, c.certification)
+          );
+          this.selectedCertif = certification
+            ? this.allCertif.find(c => c.value === certification)
+            : undefined;
+        },
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
       })
     );
   }
@@ -347,8 +355,12 @@ export class DiscoverComponent implements OnInit, OnDestroy {
     const crit = new DiscoverCriteria();
     crit.region = 'FR';
     crit.language = this.translate.currentLang;
-    this.movieService.getMoviesPlaying(crit).then(dates => {
-      this.playingDate = dates;
+    this.movieService.getMoviesPlaying(crit).subscribe({
+      next: dates => {
+        this.playingDate = dates;
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 
@@ -362,31 +374,30 @@ export class DiscoverComponent implements OnInit, OnDestroy {
       criteria.yearMin = this.playingDate[0];
       criteria.yearMax = this.playingDate[1];
     }
-    new Promise(resolve =>
-      this.isMovie
-        ? resolve(
-            this.movieService.getMoviesDiscover(
-              criteria,
-              this.people,
-              this.selectedGenres,
-              this.keyword,
-              this.isWithoutGenre,
-              this.isWithoutKeyword
-            )
-          )
-        : resolve(
-            this.serieService.getSeriesDiscover(
-              criteria,
-              this.selectedGenres,
-              this.keyword,
-              this.networks,
-              this.isWithoutGenre,
-              this.isWithoutKeyword
-            )
-          )
-    ).then(result => {
-      this.discover = result;
-      // this.elemRef.nativeElement.querySelector('#searchBtn').scrollIntoView();
+    const search$: Observable<Discover> = this.isMovie
+      ? this.movieService.getMoviesDiscover(
+          criteria,
+          this.people,
+          this.selectedGenres,
+          this.keyword,
+          this.isWithoutGenre,
+          this.isWithoutKeyword
+        )
+      : this.serieService.getSeriesDiscover(
+          criteria,
+          this.selectedGenres,
+          this.keyword,
+          this.networks,
+          this.isWithoutGenre,
+          this.isWithoutKeyword
+        );
+    search$.subscribe({
+      next: result => {
+        this.discover = result;
+        // this.elemRef.nativeElement.querySelector('#searchBtn').scrollIntoView();
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 

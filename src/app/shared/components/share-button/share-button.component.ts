@@ -1,4 +1,11 @@
-import {Component, OnInit, ViewChild, TemplateRef, Inject} from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  TemplateRef,
+  Inject,
+} from '@angular/core';
 import {
   faShareAlt,
   faTicketAlt,
@@ -11,6 +18,7 @@ import {ToastService} from '../../../service/toast.service';
 import {environment} from '../../../../environments/environment';
 import {MatDialog} from '@angular/material/dialog';
 import {faWhatsapp} from '@fortawesome/free-brands-svg-icons';
+import {from, Observable, Subscription} from 'rxjs';
 import {Level} from '../../../model/model';
 import {
   faEnvelope,
@@ -22,7 +30,7 @@ import {APP_BASE_HREF} from '@angular/common';
 type App = {
   icon: IconDefinition;
   label: string;
-  prefix: string | ((x: string) => Promise<void> | string);
+  prefix: string | ((x: string) => Promise<void> | Observable<any> | string);
   label_done?: string;
 };
 
@@ -31,7 +39,7 @@ type App = {
   templateUrl: './share-button.component.html',
   styleUrls: ['./share-button.component.scss'],
 })
-export class ShareButtonComponent implements OnInit {
+export class ShareButtonComponent implements OnInit, OnDestroy {
   @ViewChild('shareDialog')
   shareDialog: TemplateRef<string>;
 
@@ -39,6 +47,7 @@ export class ShareButtonComponent implements OnInit {
   private readonly ALLMOVIES = 'allmovies';
   faShareAlt = faShareAlt;
   sites: Site[] = [];
+  subs: Subscription[] = [];
   apps: App[] = [
     {icon: faWhatsapp, label: 'whatsapp', prefix: 'whatsapp://send?text='},
     {
@@ -65,34 +74,42 @@ export class ShareButtonComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.meta.sites.subscribe(sites => {
-      const url = environment.base_url
-        ? `${environment.base_url}/${window.location.pathname.replace(
-            this.href,
-            ''
-          )}`
-        : window.location.href;
-      this.sites = sites;
-      if (!this.sites.map(s => s.label).includes(this.ALLMOVIES)) {
-        this.sites.unshift({
-          icon: faTicketAlt,
-          label: this.ALLMOVIES,
-          url,
-        });
-      } else {
-        this.sites.find(s => s.label === this.ALLMOVIES).url = url;
-      }
-    });
+    this.subs.push(
+      this.meta.sites.subscribe(sites => {
+        const url = environment.base_url
+          ? `${environment.base_url}/${window.location.pathname.replace(
+              this.href,
+              ''
+            )}`
+          : window.location.href;
+        this.sites = sites;
+        if (!this.sites.map(s => s.label).includes(this.ALLMOVIES)) {
+          this.sites.unshift({
+            icon: faTicketAlt,
+            label: this.ALLMOVIES,
+            url,
+          });
+        } else {
+          this.sites.find(s => s.label === this.ALLMOVIES).url = url;
+        }
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(subscription => subscription.unsubscribe());
   }
 
   share(url: string): void {
     if (this.isSupported) {
-      navigator
-        .share({
+      from(
+        navigator.share({
           title: document.title.replace(/.*\|/g, ''),
           url: url,
         })
-        .catch(err => this.utils.handleError(err, this.toast));
+      ).subscribe({
+        error: err => this.utils.handleError(err),
+      });
     } else {
       const ref = this.dialog.open(this.shareDialog, {
         data: {
@@ -109,8 +126,12 @@ export class ShareButtonComponent implements OnInit {
       window.open(`${app.prefix}${url}`);
     } else {
       const res = app.prefix(url);
-      if (typeof res === 'object') {
-        res.then(() => this.toast.open(Level.success, app.label_done));
+      if (res instanceof Promise) {
+        from(res).subscribe(() =>
+          this.toast.open(Level.success, app.label_done)
+        );
+      } else if (res instanceof Observable) {
+        res.subscribe(() => this.toast.open(Level.success, app.label_done));
       } else {
         window.open(res);
       }

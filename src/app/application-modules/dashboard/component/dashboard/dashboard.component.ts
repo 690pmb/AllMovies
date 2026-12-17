@@ -4,6 +4,7 @@ import {SwiperOptions} from 'swiper';
 import {Component, OnInit, OnDestroy} from '@angular/core';
 import {Subscription} from 'rxjs';
 
+import {take} from 'rxjs/operators';
 import {Movie} from '../../../../model/movie';
 import {Serie} from './../../../../model/serie';
 import {Person} from '../../../../model/person';
@@ -94,40 +95,70 @@ export class DashboardComponent implements OnInit, OnDestroy {
   getTopMovies(language: string): void {
     this.movieService
       .getPopularMovies(language)
-      .then(movies => (this.movies = movies));
+      .pipe(take(1))
+      .subscribe({
+        next: movies => (this.movies = movies),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   getTopSeries(language: string): void {
     this.serieService
       .getPopularSeries(language)
-      .then(series => (this.series = series));
+      .pipe(take(1))
+      .subscribe({
+        next: series => (this.series = series),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   getToPersons(language: string): void {
     this.personService
       .getPopularPersons(language)
-      .then(persons => (this.persons = persons));
+      .pipe(take(1))
+      .subscribe({
+        next: persons => (this.persons = persons),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextMovies(): void {
     this.pageMovies += 1;
     this.movieService
       .getPopularMovies(this.translate.currentLang, this.pageMovies)
-      .then(movies => (this.movies = this.movies.concat(movies)));
+      .pipe(take(1))
+      .subscribe({
+        next: movies => (this.movies = this.movies.concat(movies)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextSeries(): void {
     this.pageSeries += 1;
     this.serieService
       .getPopularSeries(this.translate.currentLang, this.pageSeries)
-      .then(series => (this.series = this.series.concat(series)));
+      .pipe(take(1))
+      .subscribe({
+        next: series => (this.series = this.series.concat(series)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextPersons(): void {
     this.pagePersons += 1;
     this.personService
       .getPopularPersons(this.translate.currentLang, this.pagePersons)
-      .then(persons => (this.persons = this.persons.concat(persons)));
+      .pipe(take(1))
+      .subscribe({
+        next: persons => (this.persons = this.persons.concat(persons)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   ngOnDestroy(): void {

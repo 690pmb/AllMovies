@@ -7,6 +7,7 @@ import {
 import {ActivatedRoute, Router} from '@angular/router';
 import {Component} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
+import {combineLatest} from 'rxjs';
 import {tap, map} from 'rxjs/operators';
 
 import {TitleService} from '../../../service/title.service';
@@ -34,12 +35,31 @@ export class SeasonDetailComponent {
   season$ = this.seasonManager
     .find(this.serieManager.listenParam(this.route.paramMap, 'season'))
     .pipe(
-      map(season => {
-        season.images.push(...season.episodes.map(e => e.poster));
-        season.images = season.images.filter(i => Utils.isNotBlank(i));
-        return season;
-      })
+      // New object: the season is cached by SeasonManager, mutating it would add the posters again on each visit
+      map(season => ({
+        ...season,
+        images: [
+          ...season.images,
+          ...season.episodes.map(e => e.poster),
+        ].filter(i => Utils.isNotBlank(i)),
+      }))
     );
+
+  // Managers replay the last item, which may belong to another serie/season (e.g. after a failed load)
+  loading$ = combineLatest([
+    this.serieManager.listenParam(this.route.paramMap, 'id'),
+    this.serieManager.listenParam(this.route.paramMap, 'season'),
+    this.serie$,
+    this.season$,
+  ]).pipe(
+    map(
+      ([id, seasonNumber, serie, season]) =>
+        !serie ||
+        !season ||
+        id !== serie.id ||
+        seasonNumber !== season.seasonNumber
+    )
+  );
 
   constructor(
     private serieManager: SerieManager,

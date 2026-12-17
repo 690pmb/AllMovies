@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Observable, of, iif} from 'rxjs';
-import {map, catchError, mergeMap} from 'rxjs/operators';
+import {map, catchError, switchMap} from 'rxjs/operators';
 
 import {MapSerie} from '../shared/mapSerie';
 import {Utils} from '../shared/utils';
@@ -12,7 +12,6 @@ import {MapSeason} from '../shared/mapSeason';
 import {Season} from '../model/season';
 import {DetailConfig} from '../model/model';
 import {Serie} from '../model/serie';
-import {ToastService} from './toast.service';
 import {UtilsService} from './utils.service';
 import {OmdbService} from './omdb.service';
 
@@ -20,54 +19,33 @@ import {OmdbService} from './omdb.service';
   providedIn: 'root',
 })
 export class SerieService {
-  constructor(
-    private omdb: OmdbService,
-    private serviceUtils: UtilsService,
-    private toast: ToastService
-  ) {}
+  constructor(private omdb: OmdbService, private serviceUtils: UtilsService) {}
 
-  getPopularSeries(language: string, page = 1): Promise<Serie[]> {
+  getPopularSeries(language: string, page = 1): Observable<Serie[]> {
     return this.serviceUtils
-      .getPromise(
+      .getObservable(
         `${Url.MOST_POPULAR_SERIE_URL}${Url.LANGUE}${language}${Url.PAGE_URL}${page}`
       )
-      .then(response => MapSerie.mapForPopularSeries(response))
-      .catch(err => this.serviceUtils.handlePromiseError(err, this.toast));
+      .pipe(
+        map(MapSerie.mapForPopularSeries),
+        catchError(this.serviceUtils.handleObsError)
+      );
   }
 
-  getSerie(id: number, config: DetailConfig, detail: boolean): Promise<Serie> {
-    return this.getSerie$(id, config, detail).toPromise();
-  }
-
-  getSerie$(
+  getSerie(
     id: number,
     config: DetailConfig,
     detail: boolean
   ): Observable<Serie> {
     return this.serviceUtils
-      .getObservable(
-        UrlBuilder.detailUrlBuilder(
-          false,
-          id,
-          config.video,
-          config.credit,
-          config.reco,
-          config.release,
-          config.keywords,
-          config.similar,
-          config.img,
-          config.titles,
-          config.external,
-          config.lang
-        )
-      )
+      .getObservable(UrlBuilder.detailUrlBuilder(false, id, config))
       .pipe(
         map(response => {
           const serie = MapSerie.mapForSerie(response);
           serie.lang_version = config.lang;
           return serie;
         }),
-        mergeMap(serie =>
+        switchMap(serie =>
           iif(
             () =>
               detail &&
@@ -75,20 +53,20 @@ export class SerieService {
               (!serie.overview ||
                 (!serie.videos && config.video) ||
                 !serie.original_title),
-            this.getSerie$(
+            this.getSerie(
               id,
-              new DetailConfig(
-                false,
-                false,
-                false,
-                false,
-                config.video,
-                false,
-                false,
-                false,
-                false,
-                'en'
-              ),
+              {
+                img: false,
+                credit: false,
+                similar: false,
+                keywords: false,
+                video: config.video,
+                reco: false,
+                release: false,
+                titles: false,
+                external: false,
+                lang: 'en',
+              },
               false
             ).pipe(
               map(enSerie => {
@@ -100,7 +78,7 @@ export class SerieService {
                     ? serie.videos
                     : enSerie.videos;
                 serie.original_title = Utils.isBlank(serie.original_title)
-                  ? enSerie.overview
+                  ? enSerie.original_title
                   : serie.original_title;
                 serie.score = enSerie.score;
                 return serie;
@@ -109,7 +87,7 @@ export class SerieService {
             this.omdb.getImdbScore(serie)
           )
         ),
-        catchError(err => this.serviceUtils.handleObsError(err, this.toast))
+        catchError(this.serviceUtils.handleObsError)
       );
   }
 
@@ -131,8 +109,8 @@ export class SerieService {
         )
       )
       .pipe(
-        map(response => MapSeason.mapForSeasonDetail(response)),
-        mergeMap(season =>
+        map(MapSeason.mapForSeasonDetail),
+        switchMap(season =>
           iif(
             () =>
               detail &&
@@ -153,7 +131,7 @@ export class SerieService {
             of(season)
           )
         ),
-        catchError(err => this.serviceUtils.handleObsError(err, this.toast))
+        catchError(this.serviceUtils.handleObsError)
       );
   }
 
@@ -164,8 +142,8 @@ export class SerieService {
     return this.serviceUtils
       .getObservable(url, this.serviceUtils.getHeaders())
       .pipe(
-        map(response => MapSerie.mapForSearchSeries(response)),
-        catchError(err => this.serviceUtils.handlePromiseError(err, this.toast))
+        map(MapSerie.mapForSearchSeries),
+        catchError(this.serviceUtils.handleObsError)
       );
   }
 
@@ -176,9 +154,9 @@ export class SerieService {
     networks: number[],
     isWithoutGenre: boolean,
     isWithoutKeyword: boolean
-  ): Promise<Discover> {
+  ): Observable<Discover> {
     return this.serviceUtils
-      .getPromise(
+      .getObservable(
         UrlBuilder.discoverUrlBuilder(
           false,
           criteria,
@@ -190,11 +168,9 @@ export class SerieService {
           isWithoutKeyword
         )
       )
-      .then((response: any) => {
-        const discover = MapSerie.mapForDiscover(response);
-        // discover.movies.forEach((movie) => this.omdb.getMovie(movie.imdb_id).then(score => movie.score = score));
-        return discover;
-      })
-      .catch(err => this.serviceUtils.handlePromiseError(err, this.toast));
+      .pipe(
+        map(MapSerie.mapForDiscover),
+        catchError(this.serviceUtils.handleObsError)
+      );
   }
 }

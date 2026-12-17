@@ -5,7 +5,8 @@ import {
   faMinus,
   faChevronCircleRight,
 } from '@fortawesome/free-solid-svg-icons';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, OnDestroy} from '@angular/core';
+import {Subscription} from 'rxjs';
 import {SwiperOptions} from 'swiper';
 import {map} from 'rxjs/operators';
 
@@ -20,7 +21,7 @@ import {SerieManager} from '../../../manager/serie.manager';
   templateUrl: './seasons.component.html',
   styleUrls: ['./seasons.component.scss'],
 })
-export class SeasonsComponent implements OnInit {
+export class SeasonsComponent implements OnInit, OnDestroy {
   overviewId?: number;
   overview?: string;
   swiperConfig: SwiperOptions = {
@@ -51,6 +52,8 @@ export class SeasonsComponent implements OnInit {
     )
   );
 
+  subs: Subscription[] = [];
+
   constructor(
     private breakpointObserver: BreakpointObserver,
     public translate: TranslateService,
@@ -58,31 +61,33 @@ export class SeasonsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.breakpointObserver
-      .observe([Constants.MEDIA_MAX_700, Constants.MEDIA_MAX_1400])
-      .subscribe(result => {
-        const newDirection = result.breakpoints[Constants.MEDIA_MAX_700]
-          ? 'vertical'
-          : 'horizontal';
-        if (newDirection !== this.direction) {
-          this.swiperConfig.direction = newDirection;
-          this.swiperReady = false;
-          setTimeout(() => (this.swiperReady = true));
-        }
-        if (
-          result.breakpoints[Constants.MEDIA_MAX_1400] &&
-          result.breakpoints[Constants.MEDIA_MAX_700]
-        ) {
-          this.swiperConfig.slidesPerView = 1;
-        } else if (
-          result.breakpoints[Constants.MEDIA_MAX_1400] &&
-          !result.breakpoints[Constants.MEDIA_MAX_700]
-        ) {
-          this.swiperConfig.slidesPerView = 4;
-        } else {
-          this.swiperConfig.slidesPerView = 8;
-        }
-      });
+    this.subs.push(
+      this.breakpointObserver
+        .observe([Constants.MEDIA_MAX_700, Constants.MEDIA_MAX_1400])
+        .subscribe(result => {
+          const newDirection = result.breakpoints[Constants.MEDIA_MAX_700]
+            ? 'vertical'
+            : 'horizontal';
+          if (newDirection !== this.direction) {
+            this.swiperConfig.direction = newDirection;
+            this.swiperReady = false;
+            setTimeout(() => (this.swiperReady = true));
+          }
+          if (
+            result.breakpoints[Constants.MEDIA_MAX_1400] &&
+            result.breakpoints[Constants.MEDIA_MAX_700]
+          ) {
+            this.swiperConfig.slidesPerView = 1;
+          } else if (
+            result.breakpoints[Constants.MEDIA_MAX_1400] &&
+            !result.breakpoints[Constants.MEDIA_MAX_700]
+          ) {
+            this.swiperConfig.slidesPerView = 4;
+          } else {
+            this.swiperConfig.slidesPerView = 8;
+          }
+        })
+    );
   }
 
   setOverview(season: Season): void {
@@ -97,5 +102,9 @@ export class SeasonsComponent implements OnInit {
       this.overviewId = undefined;
       this.overview = undefined;
     }
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(subscription => subscription.unsubscribe());
   }
 }

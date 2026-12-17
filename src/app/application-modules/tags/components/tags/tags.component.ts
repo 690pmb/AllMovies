@@ -18,7 +18,7 @@ import {
   AbstractControl,
 } from '@angular/forms';
 import {ActivatedRoute, Router, Params} from '@angular/router';
-import {Subscription} from 'rxjs';
+import {Subscription, Observable, of, combineLatest} from 'rxjs';
 import {FaIconLibrary} from '@fortawesome/angular-fontawesome';
 import {IconDefinition} from '@fortawesome/fontawesome-svg-core';
 
@@ -91,37 +91,37 @@ export class TagsComponent implements OnInit, OnDestroy {
     return this.tagForm.get('toAdd');
   }
 
-  isTagUnique(control: AbstractControl): Promise<any> {
-    return new Promise(resolve =>
-      resolve(
-        this.tableTags
-          .map(tag => tag.label.toLowerCase())
-          .find(label => label === control.value.toLowerCase())
-          ? {unique: true}
-          : undefined
-      )
+  isTagUnique(control: AbstractControl): Observable<any> {
+    return of(
+      this.tableTags
+        .map(tag => tag.label.toLowerCase())
+        .find(label => label === control.value.toLowerCase())
+        ? {unique: true}
+        : undefined
     );
   }
 
   getTags(): void {
-    this.myTagsService.myTags$.subscribe((tags: Tag[]) => {
-      this.tags = tags;
-      this.tableTags = tags.map(tag => {
-        const clone = Tag.clone(tag);
-        return clone;
-      });
-      this.length = this.tableTags.length;
-      this.paginate(this.refreshData());
-      this.subs.push(
-        this.route.queryParams.subscribe((params: Params) => {
-          this.selectedTag = tags.find(
-            tag =>
-              tag.id === Utils.parseJson<number>(params.selected, undefined)
-          );
-          this.isMoviesVisible = this.selectedTag !== undefined;
-        })
-      );
-    });
+    this.subs.push(
+      this.myTagsService.myTags$.subscribe((tags: Tag[]) => {
+        this.tags = tags;
+        this.tableTags = tags.map(tag => {
+          const clone = Tag.clone(tag);
+          return clone;
+        });
+        this.length = this.tableTags.length;
+        this.paginate(this.refreshData());
+      }),
+      combineLatest([
+        this.myTagsService.myTags$,
+        this.route.queryParams,
+      ]).subscribe(([tags, params]: [Tag[], Params]) => {
+        this.selectedTag = tags.find(
+          tag => tag.id === Utils.parseJson<number>(params.selected, undefined)
+        );
+        this.isMoviesVisible = this.selectedTag !== undefined;
+      })
+    );
   }
 
   refreshData(): Tag[] {
@@ -171,7 +171,7 @@ export class TagsComponent implements OnInit, OnDestroy {
     tag.label = this.toAdd.value;
     tag.datas = [];
     tag.color = this.color;
-    this.myTagsService.add(tag);
+    this.myTagsService.add(tag).subscribe();
     this.color = Utils.randomColor();
   }
 

@@ -110,7 +110,7 @@ export class ListTagsComponent implements OnInit, OnChanges, OnDestroy {
 
   save(): void {
     this.editing = false;
-    this.myTagsService.replaceTags(this.tagsToSave);
+    this.myTagsService.replaceTags(this.tagsToSave).subscribe();
   }
 
   cancel(): void {
