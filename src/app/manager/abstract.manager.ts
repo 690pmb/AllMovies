@@ -1,6 +1,6 @@
 import {ParamMap} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {BehaviorSubject, Observable} from 'rxjs';
+import {BehaviorSubject, EMPTY, Observable} from 'rxjs';
 import {
   shareReplay,
   distinctUntilChanged,
@@ -8,15 +8,30 @@ import {
   filter,
   map,
   startWith,
+  catchError,
 } from 'rxjs/operators';
 import {DetailConfig} from '../model/model';
 
 export abstract class AbstractService<T, ID> {
   private readonly id$ = new BehaviorSubject<ID>(undefined);
   private readonly item$ = this.id$.pipe(
+    // Before filter so that resetting to undefined lets the same id through again
+    distinctUntilChanged(
+      (prev, curr) => !!prev && !!curr && this.equals(prev, curr)
+    ),
     filter(id => !!id),
-    distinctUntilChanged((prev, curr) => this.equals(prev, curr)),
-    switchMap(id => this.findById(id)),
+    // Catch inside switchMap: a failed fetch must not error item$, which is shared by every subscriber
+    switchMap(id =>
+      this.findById(id).pipe(
+        catchError((err: unknown) => {
+          // Already toasted by the service
+          console.error(err);
+          // Forget the failed id so requesting it again retries the fetch
+          this.id$.next(undefined);
+          return EMPTY;
+        })
+      )
+    ),
     shareReplay(1)
   );
 

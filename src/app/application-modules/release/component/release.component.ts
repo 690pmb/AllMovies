@@ -168,7 +168,7 @@ export class ReleaseComponent implements OnInit, OnDestroy {
       if (params.selected) {
         this.selectedId = parseInt(params.selected, 10);
       }
-      if (!this.movies) {
+      if (this.movies.length === 0) {
         this.getMoviesByReleaseDates();
       }
     });

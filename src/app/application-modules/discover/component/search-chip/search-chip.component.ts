@@ -53,13 +53,17 @@ export class SearchChipComponent<T extends IdClass>
     this.filteredItems = this.itemCtrl.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
+      // Catch inside switchMap so one failed search doesn't end the stream
       switchMap(term =>
-        term ? this.service.search(term, this.adult) : of<T[]>([])
-      ),
-      catchError(error => {
-        console.error(error);
-        return of<T[]>([]);
-      })
+        term
+          ? this.service.search(term, this.adult).pipe(
+              catchError(error => {
+                console.error(error);
+                return of<T[]>([]);
+              })
+            )
+          : of<T[]>([])
+      )
     );
   }
 

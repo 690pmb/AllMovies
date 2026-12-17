@@ -1,5 +1,5 @@
 import {FormControl} from '@angular/forms';
-import {Observable} from 'rxjs';
+import {Observable, Subscription} from 'rxjs';
 import {switchMap, map, startWith} from 'rxjs/operators';
 import {
   Component,
@@ -8,6 +8,7 @@ import {
   EventEmitter,
   ViewChild,
   ElementRef,
+  OnDestroy,
 } from '@angular/core';
 import {faTimes, faPlus} from '@fortawesome/free-solid-svg-icons';
 import {
@@ -27,7 +28,7 @@ import {Constants} from '../../../constant/constants';
   templateUrl: './search-tag.component.html',
   styleUrls: ['./search-tag.component.scss'],
 })
-export class SearchTagComponent implements OnInit {
+export class SearchTagComponent implements OnInit, OnDestroy {
   @Output() selected = new EventEmitter<Tag>();
   @ViewChild('inputSearch', {static: true}) inputSearch!: ElementRef;
   filteredTags!: Observable<Tag[]>;
@@ -39,17 +40,21 @@ export class SearchTagComponent implements OnInit {
   faRemove = faTimes;
   faPlus = faPlus;
 
+  subs: Subscription[] = [];
+
   constructor(
     private myTagsService: MyTagsService,
     private breakpointObserver: BreakpointObserver
   ) {}
 
   ngOnInit(): void {
-    this.breakpointObserver
-      .observe(Constants.MEDIA_MAX_700)
-      .subscribe(result => {
-        this.isMobile = result.breakpoints[Constants.MEDIA_MAX_700];
-      });
+    this.subs.push(
+      this.breakpointObserver
+        .observe(Constants.MEDIA_MAX_700)
+        .subscribe(result => {
+          this.isMobile = result.breakpoints[Constants.MEDIA_MAX_700];
+        })
+    );
     this.tagCtrl = new FormControl();
     this.filteredTags = this.tagCtrl.valueChanges.pipe(
       startWith(''),
@@ -112,5 +117,9 @@ export class SearchTagComponent implements OnInit {
     } else {
       this.tagCtrl.reset();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(subscription => subscription.unsubscribe());
   }
 }

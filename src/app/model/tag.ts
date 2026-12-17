@@ -58,8 +58,8 @@ export class Tag {
 
   static clone(tag: Tag): Tag {
     const cloneTag = {...tag};
-    cloneTag.datas.forEach(m => (m.titles = new Map(m.titles)));
-    cloneTag.datas = Array.from(tag.datas);
+    // Copy each TagData and its titles Map so edits on the clone don't reach the original
+    cloneTag.datas = tag.datas.map(d => ({...d, titles: new Map(d.titles)}));
     return cloneTag;
   }
 

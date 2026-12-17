@@ -11,7 +11,9 @@ import {
   Input,
   SimpleChanges,
   OnChanges,
+  OnDestroy,
 } from '@angular/core';
+import {Subscription} from 'rxjs';
 
 import {take} from 'rxjs/operators';
 import {Constants} from './../../../../constant/constants';
@@ -24,7 +26,7 @@ import {ListService} from '../../../../service/list.service';
   templateUrl: './lists.component.html',
   styleUrls: ['./lists.component.scss'],
 })
-export class ListsComponent implements OnInit, OnChanges {
+export class ListsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() id: number;
   overviewId: number;
   overview: string;
@@ -39,6 +41,8 @@ export class ListsComponent implements OnInit, OnChanges {
   slidesPerView: number | 'auto' = 5;
   swiperReady = true;
 
+  subs: Subscription[] = [];
+
   constructor(
     private breakpointObserver: BreakpointObserver,
     public translate: TranslateService,
@@ -46,30 +50,32 @@ export class ListsComponent implements OnInit, OnChanges {
   ) {}
 
   ngOnInit(): void {
-    this.breakpointObserver
-      .observe([Constants.MEDIA_MAX_700, Constants.MEDIA_MAX_1400])
-      .subscribe(result => {
-        const isMobile = result.breakpoints[Constants.MEDIA_MAX_700];
-        const newDirection = isMobile ? 'vertical' : 'horizontal';
-        if (newDirection !== this.direction) {
-          this.direction = newDirection;
-          this.swiperReady = false;
-          setTimeout(() => (this.swiperReady = true));
-        }
-        if (
-          result.breakpoints[Constants.MEDIA_MAX_1400] &&
-          result.breakpoints[Constants.MEDIA_MAX_700]
-        ) {
-          this.slidesPerView = 1;
-        } else if (
-          result.breakpoints[Constants.MEDIA_MAX_1400] &&
-          !result.breakpoints[Constants.MEDIA_MAX_700]
-        ) {
-          this.slidesPerView = 4;
-        } else {
-          this.slidesPerView = 8;
-        }
-      });
+    this.subs.push(
+      this.breakpointObserver
+        .observe([Constants.MEDIA_MAX_700, Constants.MEDIA_MAX_1400])
+        .subscribe(result => {
+          const isMobile = result.breakpoints[Constants.MEDIA_MAX_700];
+          const newDirection = isMobile ? 'vertical' : 'horizontal';
+          if (newDirection !== this.direction) {
+            this.direction = newDirection;
+            this.swiperReady = false;
+            setTimeout(() => (this.swiperReady = true));
+          }
+          if (
+            result.breakpoints[Constants.MEDIA_MAX_1400] &&
+            result.breakpoints[Constants.MEDIA_MAX_700]
+          ) {
+            this.slidesPerView = 1;
+          } else if (
+            result.breakpoints[Constants.MEDIA_MAX_1400] &&
+            !result.breakpoints[Constants.MEDIA_MAX_700]
+          ) {
+            this.slidesPerView = 4;
+          } else {
+            this.slidesPerView = 8;
+          }
+        })
+    );
   }
 
   getLists(): void {
@@ -90,5 +96,9 @@ export class ListsComponent implements OnInit, OnChanges {
       this.showLists = false;
       this.lists = [];
     }
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(subscription => subscription.unsubscribe());
   }
 }

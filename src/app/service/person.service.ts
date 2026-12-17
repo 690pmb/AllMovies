@@ -28,7 +28,9 @@ export class PersonService {
                   ? enPerson.biography
                   : person.biography;
                 return person;
-              })
+              }),
+              // English biography is optional: already toasted by the inner call, keep the person
+              catchError(() => of(person))
             );
           } else {
             return of(person);

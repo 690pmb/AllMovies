@@ -52,13 +52,17 @@ export class SearchBoxComponent<T> implements OnInit {
   ngOnInit(): void {
     this.filteredDatas = this.dataCtrl.valueChanges.pipe(
       debounceTime(300),
+      // Catch inside switchMap so one failed search doesn't end the stream
       switchMap(term =>
-        term ? this.fetchOptions(term, this.translate.currentLang) : of([])
-      ),
-      catchError(error => {
-        console.error(error);
-        return of([]);
-      })
+        term
+          ? this.fetchOptions(term, this.translate.currentLang).pipe(
+              catchError(error => {
+                console.error(error);
+                return of([]);
+              })
+            )
+          : of([])
+      )
     );
   }
 

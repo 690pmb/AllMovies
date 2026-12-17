@@ -1,4 +1,5 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, OnDestroy} from '@angular/core';
+import {Subscription} from 'rxjs';
 import * as crypto from 'crypto-js';
 import {ActivatedRoute} from '@angular/router';
 
@@ -12,13 +13,15 @@ import {TitleService} from '../../../service/title.service';
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss'],
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent implements OnInit, OnDestroy {
   name: string;
   password: string;
   question: string;
   answer: string;
   message: string;
   lang: Lang;
+
+  subs: Subscription[] = [];
 
   constructor(
     private auth: AuthService,
@@ -27,9 +30,11 @@ export class RegisterComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      this.name = params.name ? params.name : '';
-    });
+    this.subs.push(
+      this.route.queryParams.subscribe(params => {
+        this.name = params.name ? params.name : '';
+      })
+    );
   }
 
   register(): void {
@@ -53,5 +58,9 @@ export class RegisterComponent implements OnInit {
         }
       });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(subscription => subscription.unsubscribe());
   }
 }
