@@ -71,10 +71,15 @@ export class SearchChipComponent<T extends IdClass>
     if (this.initList) {
       const obs = [];
       this.initList.map((id: any) => {
-        obs.push(this.service.byId(id));
+        obs.push(
+          this.service.byId(id).pipe(
+            // Already toasted by the service: drop this chip, keep the others
+            catchError(() => of(undefined))
+          )
+        );
       });
       forkJoin(obs).subscribe((data: T[]) => {
-        this.list = data;
+        this.list = data.filter(d => d !== undefined);
       });
     }
   }

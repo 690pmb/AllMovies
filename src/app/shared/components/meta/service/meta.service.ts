@@ -82,7 +82,11 @@ export class MetaService {
 
     return this.serviceUtils.jsonpObservable(url, 'callback').pipe(
       map(response => response[3][0]),
-      catchError(this.serviceUtils.handleObsError)
+      // No link instead of an error: callers forkJoin all sites, one failure would drop every link
+      catchError((err: unknown) => {
+        this.serviceUtils.handleError(err);
+        return of('');
+      })
     );
   }
 }

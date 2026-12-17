@@ -15,6 +15,11 @@ label {
   > * {
     min-width: 60vw;
   }
+
+  // Let profile tooltips overflow the opened panel
+  ::ng-deep .mat-expansion-panel.mat-expanded {
+    overflow: visible;
+  }
 }
 
 @include media(#{$desktop}, false) {

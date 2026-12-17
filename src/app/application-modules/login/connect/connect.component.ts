@@ -40,16 +40,20 @@ export class ConnectComponent implements OnInit {
     if (this.name && this.password) {
       this.auth
         .login(this.name, crypto.SHA512(this.password).toString())
-        .subscribe(isAuth => {
-          if (isAuth) {
-            this.message = this.translate.instant('login.connect.connected');
-            const active = this.tabs.activeLink.url;
-            this.router.navigateByUrl(
-              ['/login', '/login/connect'].includes(active) ? '/' : active
-            );
-          } else {
-            this.message = this.translate.instant('login.connect.wrong');
-          }
+        .subscribe({
+          next: isAuth => {
+            if (isAuth) {
+              this.message = this.translate.instant('login.connect.connected');
+              const active = this.tabs.activeLink.url;
+              this.router.navigateByUrl(
+                ['/login', '/login/connect'].includes(active) ? '/' : active
+              );
+            } else {
+              this.message = this.translate.instant('login.connect.wrong');
+            }
+          },
+          // Already toasted by DropboxService
+          error: (err: unknown) => console.error(err),
         });
     }
   }

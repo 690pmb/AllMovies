@@ -42,9 +42,8 @@ export class MyMissingTranslationHandler implements MissingTranslationHandler {
       );
       if (environment.production) {
         const dropbox = this.injector.get(DropboxService);
-        dropbox
-          .downloadRaw(Dropbox.DROPBOX_TRANSLATION_FILE)
-          .subscribe((file: string) => {
+        dropbox.downloadRaw(Dropbox.DROPBOX_TRANSLATION_FILE).subscribe({
+          next: (file: string) => {
             if (file.split('\r\n').every(line => !line.endsWith(params.key))) {
               dropbox
                 .overwriteFile(
@@ -62,9 +61,15 @@ export class MyMissingTranslationHandler implements MissingTranslationHandler {
                   ),
                   Dropbox.DROPBOX_TRANSLATION_FILE
                 )
-                .subscribe();
+                .subscribe({
+                  // Already toasted by DropboxService
+                  error: (err: unknown) => console.error(err),
+                });
             }
-          });
+          },
+          // Already toasted by DropboxService
+          error: (err: unknown) => console.error(err),
+        });
       }
     }
     return defaultTrad ? defaultTrad : params.key;

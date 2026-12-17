@@ -96,21 +96,33 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.movieService
       .getPopularMovies(language)
       .pipe(take(1))
-      .subscribe(movies => (this.movies = movies));
+      .subscribe({
+        next: movies => (this.movies = movies),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   getTopSeries(language: string): void {
     this.serieService
       .getPopularSeries(language)
       .pipe(take(1))
-      .subscribe(series => (this.series = series));
+      .subscribe({
+        next: series => (this.series = series),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   getToPersons(language: string): void {
     this.personService
       .getPopularPersons(language)
       .pipe(take(1))
-      .subscribe(persons => (this.persons = persons));
+      .subscribe({
+        next: persons => (this.persons = persons),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextMovies(): void {
@@ -118,7 +130,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.movieService
       .getPopularMovies(this.translate.currentLang, this.pageMovies)
       .pipe(take(1))
-      .subscribe(movies => (this.movies = this.movies.concat(movies)));
+      .subscribe({
+        next: movies => (this.movies = this.movies.concat(movies)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextSeries(): void {
@@ -126,7 +142,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.serieService
       .getPopularSeries(this.translate.currentLang, this.pageSeries)
       .pipe(take(1))
-      .subscribe(series => (this.series = this.series.concat(series)));
+      .subscribe({
+        next: series => (this.series = this.series.concat(series)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   nextPersons(): void {
@@ -134,7 +154,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.personService
       .getPopularPersons(this.translate.currentLang, this.pagePersons)
       .pipe(take(1))
-      .subscribe(persons => (this.persons = this.persons.concat(persons)));
+      .subscribe({
+        next: persons => (this.persons = this.persons.concat(persons)),
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
+      });
   }
 
   ngOnDestroy(): void {

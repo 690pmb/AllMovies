@@ -41,9 +41,13 @@ export class SearchDataComponent<T extends Data> implements OnInit {
     forkJoin([
       this.fetchData(item.id, lang, this.isMovie),
       this.fetchData(item.id, this.translate.currentLang, this.isMovie),
-    ]).subscribe((data: T[]) => {
-      this.movie.emit(this.isMovie);
-      this.selected.emit(data);
+    ]).subscribe({
+      next: (data: T[]) => {
+        this.movie.emit(this.isMovie);
+        this.selected.emit(data);
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 
@@ -58,7 +62,7 @@ export class SearchDataComponent<T extends Data> implements OnInit {
       release: false,
       titles: false,
       external: !isMovie,
-      lang: 'en',
+      lang,
     };
     let result: Observable<Data>;
     if (this.isMovie) {

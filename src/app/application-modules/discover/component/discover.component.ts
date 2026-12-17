@@ -189,29 +189,37 @@ export class DiscoverComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.genreService
         .getAllGenre(this.isMovie, this.translate.currentLang)
-        .subscribe(genres => {
-          this.allGenres = genres.map(
-            genre => new DropDownChoice(genre.name, genre.id)
-          );
-          this.selectedGenres = genresId
-            ? this.allGenres
-                .filter(genre => genresId.includes(genre.value))
-                .map(genre => genre.value)
-            : [];
-          this.genresLoaded$.next(true);
+        .subscribe({
+          next: genres => {
+            this.allGenres = genres.map(
+              genre => new DropDownChoice(genre.name, genre.id)
+            );
+            this.selectedGenres = genresId
+              ? this.allGenres
+                  .filter(genre => genresId.includes(genre.value))
+                  .map(genre => genre.value)
+              : [];
+            this.genresLoaded$.next(true);
+          },
+          // Already toasted by the service
+          error: (err: unknown) => console.error(err),
         })
     );
   }
 
   getAllCertification(certification: string): void {
     this.subs.push(
-      this.certifService.getAllCertification().subscribe(certif => {
-        this.allCertif = certif.map(
-          c => new DropDownChoice(c.meaning, c.certification)
-        );
-        this.selectedCertif = certification
-          ? this.allCertif.find(c => c.value === certification)
-          : undefined;
+      this.certifService.getAllCertification().subscribe({
+        next: certif => {
+          this.allCertif = certif.map(
+            c => new DropDownChoice(c.meaning, c.certification)
+          );
+          this.selectedCertif = certification
+            ? this.allCertif.find(c => c.value === certification)
+            : undefined;
+        },
+        // Already toasted by the service
+        error: (err: unknown) => console.error(err),
       })
     );
   }
@@ -347,8 +355,12 @@ export class DiscoverComponent implements OnInit, OnDestroy {
     const crit = new DiscoverCriteria();
     crit.region = 'FR';
     crit.language = this.translate.currentLang;
-    this.movieService.getMoviesPlaying(crit).subscribe(dates => {
-      this.playingDate = dates;
+    this.movieService.getMoviesPlaying(crit).subscribe({
+      next: dates => {
+        this.playingDate = dates;
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 
@@ -379,9 +391,13 @@ export class DiscoverComponent implements OnInit, OnDestroy {
           this.isWithoutGenre,
           this.isWithoutKeyword
         );
-    search$.subscribe(result => {
-      this.discover = result;
-      // this.elemRef.nativeElement.querySelector('#searchBtn').scrollIntoView();
+    search$.subscribe({
+      next: result => {
+        this.discover = result;
+        // this.elemRef.nativeElement.querySelector('#searchBtn').scrollIntoView();
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 

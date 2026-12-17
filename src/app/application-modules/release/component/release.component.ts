@@ -199,7 +199,11 @@ export class ReleaseComponent implements OnInit, OnDestroy {
           this.language
         )
         .pipe(take(1))
-        .subscribe(movies => (this.movies = movies));
+        .subscribe({
+          next: movies => (this.movies = movies),
+          // Already toasted by MovieService
+          error: (err: unknown) => console.error(err),
+        });
     }
   }
 

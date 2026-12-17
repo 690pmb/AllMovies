@@ -28,7 +28,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   updateUser(): void {
-    this.auth.updateUser(this.user).subscribe();
+    this.auth.updateUser(this.user).subscribe({
+      // Already toasted by DropboxService
+      error: (err: unknown) => console.error(err),
+    });
   }
 
   ngOnDestroy(): void {

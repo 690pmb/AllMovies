@@ -46,9 +46,11 @@ export class ChangeQuestionComponent implements OnInit, OnDestroy {
     } else {
       this.user.question = this.newQuestion;
       this.user.answer = crypto.SHA512(this.newAnswer).toString();
-      this.auth
-        .updateUser(this.user)
-        .subscribe(() => this.router.navigate(['/login/profile']));
+      this.auth.updateUser(this.user).subscribe({
+        next: () => this.router.navigate(['/login/profile']),
+        // Already toasted by DropboxService
+        error: (err: unknown) => console.error(err),
+      });
     }
   }
 

@@ -91,7 +91,10 @@ export class ForgotComponent implements OnInit, OnDestroy {
       this.messagePassword = 'login.error_password';
     } else if (this.user) {
       this.user.password = crypto.SHA512(this.password1).toString();
-      this.auth.updateUser(this.user).subscribe();
+      this.auth.updateUser(this.user).subscribe({
+        // Already toasted by DropboxService
+        error: (err: unknown) => console.error(err),
+      });
       this.passwordNext.nativeElement.click();
     }
   }

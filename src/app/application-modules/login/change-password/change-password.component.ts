@@ -45,9 +45,11 @@ export class ChangePasswordComponent implements OnInit, OnDestroy {
       this.message = 'login.change_password.wrong';
     } else {
       this.user.password = crypto.SHA512(this.pass1).toString();
-      this.auth
-        .updateUser(this.user)
-        .subscribe(() => this.router.navigate(['/login/profile']));
+      this.auth.updateUser(this.user).subscribe({
+        next: () => this.router.navigate(['/login/profile']),
+        // Already toasted by DropboxService
+        error: (err: unknown) => console.error(err),
+      });
     }
   }
 

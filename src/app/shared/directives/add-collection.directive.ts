@@ -232,9 +232,13 @@ export class AddCollectionDirective<T extends Data>
         obs.push(this.serieService.getSerie(data.id, confEn, false));
       }
     });
-    forkJoin(obs).subscribe((datas: T[]) => {
-      this.myDatasService.add(datas, this.isMovie).subscribe();
-      this.datas.forEach(data => (data.checked = false));
+    forkJoin(obs).subscribe({
+      next: (datas: T[]) => {
+        this.myDatasService.add(datas, this.isMovie).subscribe();
+        this.datas.forEach(data => (data.checked = false));
+      },
+      // Already toasted by the service
+      error: (err: unknown) => console.error(err),
     });
   }
 

@@ -50,7 +50,14 @@ export class AuthService {
 
   private decodeToken(token: string): User | undefined {
     if (token && token.trim() !== '') {
-      return jwt_decode(token);
+      // Runs in a field initializer: a throw here would stop AuthService (and the app) from being created
+      try {
+        return jwt_decode(token);
+      } catch (err) {
+        console.error('Invalid token, logging out', err);
+        localStorage.removeItem('token');
+        return undefined;
+      }
     } else {
       return undefined;
     }
@@ -189,8 +196,9 @@ export class AuthService {
               }
             }),
             // Caught here, not on the outer stream, so one failed download doesn't stop it
-            // listening to user$. Already toasted by DropboxService; the user is not logged out.
-            catchError(() => of(undefined))
+            // listening to user$. Already toasted by DropboxService.
+            // Keep the token user: undefined would make app.component treat them as logged out and clear their collections.
+            catchError(() => of(user))
           );
         } else {
           return of(undefined);
