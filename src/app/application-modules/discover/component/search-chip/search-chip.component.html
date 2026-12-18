@@ -32,7 +32,6 @@
   >
     <div class="result-content" [ngClass]="{adult: item.adult}">
       <img
-        class="align-self-center"
         *ngIf="hasImage"
         src="{{ item.profile | image: imageSize.small:'true' }}"
       />

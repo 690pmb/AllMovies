@@ -35,18 +35,26 @@ label {
     top: -3px;
   }
 
-  .badge {
+  .video-badge {
     background-color: $light-blue;
     border-radius: 4px;
     display: inline-block;
     font-size: small;
+    font-weight: 700;
     height: 1.8em;
     left: -1px;
     line-height: 1em;
     margin-right: 0.8em;
+    padding: 0.25em 0.4em;
     position: relative;
     text-align: center;
     top: -4px;
+    vertical-align: baseline;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: none;
+    }
   }
 }
 
@@ -65,7 +73,7 @@ label {
       width: 90vw;
     }
 
-    .badge {
+    .video-badge {
       height: auto;
       white-space: normal;
     }
