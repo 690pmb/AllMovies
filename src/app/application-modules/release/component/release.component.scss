@@ -42,3 +42,19 @@
     }
   }
 }
+
+.movie-title {
+  font-weight: bold;
+
+  &.info {
+    color: #17a2b8;
+  }
+
+  &.success {
+    color: #28a745;
+  }
+
+  &.danger {
+    color: #dc3545;
+  }
+}

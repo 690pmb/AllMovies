@@ -1,22 +1,19 @@
-<div class="dropdown" *ngIf="language">
+<ng-container *ngIf="language">
   <button
-    class="btn btn-outline-primary dropdown-toggle"
+    class="btn btn-outline-primary"
     type="button"
-    id="dropdownMenuButton"
-    data-toggle="dropdown"
-    aria-haspopup="true"
-    aria-expanded="false"
+    [matMenuTriggerFor]="langMenu"
   >
-    {{ language.label }}
+    {{ language.label }} <fa-icon [icon]="faCaretDown"></fa-icon>
   </button>
-  <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-    <a
+  <mat-menu #langMenu="matMenu" class="lang-menu">
+    <button
+      mat-menu-item
       *ngFor="let lang of langList"
-      class="pointer dropdown-item"
       [ngClass]="{active: language.code === lang.code}"
       (click)="change(lang)"
     >
-      <span class="fi fi-{{ lang.icon }}"></span> {{ lang.label }}</a
-    >
-  </div>
-</div>
+      <span class="fi fi-{{ lang.icon }}"></span> {{ lang.label }}
+    </button>
+  </mat-menu>
+</ng-container>

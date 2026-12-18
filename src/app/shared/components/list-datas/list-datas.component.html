@@ -1,6 +1,6 @@
-<div class="card-deck" *ngIf="datas.length > 0">
-  <div class="card card-outline-primary">
-    <div class="card-header">
+<div class="list-deck" *ngIf="datas.length > 0">
+  <mat-card class="list-card">
+    <div class="list-header">
       <label>{{ label }}</label>
       <div class="datas-params datas-sorting">
         <mat-form-field>
@@ -61,12 +61,12 @@
       </div>
     </div>
     <div class="mobile">
-      <div class="d-flex justify-content-center mobile">
+      <div class="pagination-row mobile">
         <ng-container [ngTemplateOutlet]="pagination"></ng-container>
       </div>
     </div>
 
-    <div class="card-body">
+    <div class="list-body">
       <div class="data">
         <div *ngFor="let data of datasToShow" class="data-item">
           <app-bookmarked
@@ -102,10 +102,10 @@
         </div>
       </div>
     </div>
-    <div class="d-flex justify-content-center bottom-page">
+    <div class="pagination-row bottom-page">
       <ng-container [ngTemplateOutlet]="pagination"></ng-container>
     </div>
-  </div>
+  </mat-card>
 </div>
 
 <ng-template #pagination>
