@@ -56,3 +56,13 @@ label {
     flex-wrap: wrap;
   }
 }
+
+.alt-titles {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.spoken-langs {
+  display: flex;
+  flex-wrap: wrap;
+}

@@ -73,7 +73,7 @@
       </div>
       <div
         *ngIf="movie.alternativeTitles && movie.alternativeTitles.length > 0"
-        class="d-inline-flex flex-column"
+        class="alt-titles"
       >
         <div>
           <label>{{ 'global.alternative_title' | translate }}: </label>
@@ -120,7 +120,7 @@
       <div class="movie-langs">
         <label>{{ 'movie.spoken_langs' | translate }}: </label>
         <div
-          class="d-flex flex-wrap"
+          class="spoken-langs"
           *ngIf="
             movie.spokenLangs && movie.spokenLangs.length > 0;
             else originalLang

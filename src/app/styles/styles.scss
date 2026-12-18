@@ -192,6 +192,11 @@ input[type='checkbox'] {
   width: 40px;
 }
 
+.lang-menu .active {
+  background-color: $blue;
+  color: $true-white;
+}
+
 @include media(#{$smallscreen}) {
   button {
     font-size: 0.8em !important;

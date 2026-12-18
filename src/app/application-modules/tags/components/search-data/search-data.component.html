@@ -14,7 +14,6 @@
 <ng-template #dataTemplate let-data>
   <div class="result-content" [ngClass]="{adult: data.adult}">
     <img
-      class="align-self-center"
       *ngIf="data.affiche"
       src="{{ data.affiche | image: imageSize.small }}"
     />

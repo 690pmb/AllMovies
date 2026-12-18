@@ -1,13 +1,18 @@
 @use '/src/app/styles/imports' as *;
 
-.card-deck {
-  display: inline-flex !important;
-  flex-wrap: wrap !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
+.list-deck {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
-.card-header {
+.list-card {
+  flex: 1 0 0%;
+  margin: 0 15px;
+  padding: 0;
+}
+
+.list-header {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -29,9 +34,14 @@
   width: calc(100% - 20px) !important;
 }
 
-.card-body {
+.list-body {
   display: flex;
-  padding-bottom: 0.25rem !important;
+  padding: 1.25rem 1.25rem 0.25rem;
+}
+
+.pagination-row {
+  display: flex;
+  justify-content: center;
 }
 
 .data {
@@ -92,8 +102,8 @@
 }
 
 @include media(#{$smallscreen}) {
-  .card-body {
-    padding: 0 !important;
+  .list-body {
+    padding: 0;
   }
 
   .data {
@@ -118,8 +128,19 @@
       width: 15px !important;
     }
 
+    img {
+      flex-shrink: 0;
+      margin: 0 10px;
+    }
+
     .data-infos {
+      flex: 1;
       flex-shrink: 10;
+    }
+
+    mat-checkbox {
+      align-self: center;
+      margin: 0 10px;
     }
 
     &,
@@ -128,11 +149,20 @@
     }
   }
 
-  .card-deck,
-  .card {
+  .list-deck,
+  .list-card {
     @include full-width;
 
     display: inherit !important;
     flex-wrap: inherit !important;
+    margin: 0;
+  }
+
+  .list-deck {
+    margin-bottom: 30px;
+  }
+
+  .list-card {
+    border-top: 3px solid $blue;
   }
 }

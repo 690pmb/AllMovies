@@ -42,11 +42,11 @@
         <app-bookmarked [id]="movie.id" [isMovie]="true"></app-bookmarked>
         <span *ngIf="movie.language">{{ movie.language | uppercase }} - </span>
         <span
-          class="font-weight-bold"
+          class="movie-title"
           [ngClass]="{
-            'text-info': isInfo(movie),
-            'text-success': isSuccess(movie),
-            'text-danger': isDanger(movie)
+            info: isInfo(movie),
+            success: isSuccess(movie),
+            danger: isDanger(movie)
           }"
         >
           {{ movie.title.slice(0, 40) | capitalizeWord }}</span
