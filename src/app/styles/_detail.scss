@@ -32,6 +32,12 @@
   word-break: break-word;
 }
 
+.alt-titles {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 0 !important;
+}
+
 @include media(#{$desktop}, false) {
   .detail-content {
     display: table;

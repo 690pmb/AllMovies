@@ -1,17 +1,26 @@
 @use '/src/app/styles/imports' as *;
 
 nav {
-  flex-direction: column;
+  display: flex;
+  flex-flow: column wrap;
+  list-style: none;
+  margin-bottom: 0;
+  padding-left: 0;
   width: min-content;
 }
 
 a {
   border: 1px solid $blue !important;
   border-radius: 8px !important;
+  display: block;
+  flex: 1 1 auto;
+  padding: 0.5rem 1rem;
+  text-align: center;
 
   &:hover {
     background-color: $blue;
     color: $true-white;
+    text-decoration: none;
 
     fa-icon {
       color: $true-white;
@@ -20,7 +29,7 @@ a {
 }
 
 @include media(#{$smallscreen}) {
-  .nav-link {
+  .meta-link {
     font-size: 0.8em !important;
     padding: 0.2rem !important;
 

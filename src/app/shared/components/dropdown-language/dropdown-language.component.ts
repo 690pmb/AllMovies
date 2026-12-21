@@ -1,4 +1,5 @@
 import {TranslateService} from '@ngx-translate/core';
+import {faCaretDown} from '@fortawesome/free-solid-svg-icons';
 import {
   Component,
   OnInit,
@@ -26,6 +27,7 @@ export class DropdownLanguageComponent implements OnInit, OnChanges {
 
   language: Lang;
   langList: Lang[];
+  faCaretDown = faCaretDown;
 
   constructor(
     private translate: TranslateService,
